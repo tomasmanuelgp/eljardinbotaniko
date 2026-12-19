@@ -149,7 +149,7 @@ dialog[open]{animation:sube .22s cubic-bezier(.2,.8,.2,1)}
 .dlg footer .btn{flex:1}
 @media (min-width:700px){.dlg footer .btn{flex:none}}
 
-.toast{position:fixed;left:50%;bottom:calc(var(--tab) + 20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texto);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;z-index:100;box-shadow:var(--sombra);max-width:90vw;animation:sube .2s ease}
+.toast{position:fixed;left:50%;bottom:calc(var(--tab) + 84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texto);color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;z-index:100;box-shadow:var(--sombra);max-width:90vw;animation:sube .2s ease}
 @media (min-width:980px){.toast{bottom:28px}}
 
 /* caja */
