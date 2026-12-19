@@ -1,4 +1,4 @@
-const VERSION = 'jb-app-v1';
+const VERSION = 'jb-app-v2';
 const SHELL = ['/app/', '/app/app.css', '/app/app.js', '/app/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {

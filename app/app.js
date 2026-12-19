@@ -74,7 +74,7 @@ var porId = function (col, id) { for (var i = 0; i < D[col].length; i++) if (D[c
 
 /* ---------- sesión y permisos ---------- */
 var yo = null;
-function sesion() { var id = sessionStorage.getItem('jb-yo'); yo = id ? porId('usuarios', id) : null; }
+function sesion() { var id = localStorage.getItem('jb-yo'); yo = id ? porId('usuarios', id) : null; }
 function puede(accion) {
   if (!yo) return false;
   if (yo.rol === 'dueno') return true;
@@ -118,30 +118,31 @@ function iniciar() {
 }
 function pantallaBienvenida() {
   raiz.innerHTML = '<div class="bloqueo"><div class="caja-b">' + FLOR.replace(/30/g, '56') + '<h1>Bienvenido a la app del vivero</h1><p>Crea la cuenta del dueño. Los datos quedan guardados en este dispositivo.</p>' +
-    '<form class="form filas" id="f-bien"><label class="campo">Nombre del dueño<input name="nombre" autocomplete="name" required maxlength="40"></label><label class="campo">PIN de 4 números<small>Lo pide la app al abrir</small><input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" required autocomplete="new-password" type="password"></label><label class="campo">Repite el PIN<input name="pin2" inputmode="numeric" maxlength="4" required type="password" autocomplete="new-password"></label><p class="error" id="err"></p><button class="btn pri grande" type="submit">Crear cuenta y entrar</button></form></div></div>';
+    '<form class="form filas" id="f-bien"><label class="campo">Nombre del dueño<small>Se crea una sola vez y la app queda abierta en este celular</small><input name="nombre" autocomplete="name" required maxlength="40" value="Luis Alfonso"></label><p class="error" id="err"></p><button class="btn pri grande" type="submit">Entrar</button></form></div></div>';
   $('#f-bien').onsubmit = function (e) {
     e.preventDefault(); var f = datosForm(e.target);
     if (!f.nombre) return ($('#err').textContent = 'Escribe el nombre.');
-    if (!/^\d{4}$/.test(f.pin)) return ($('#err').textContent = 'El PIN debe tener 4 números.');
-    if (f.pin !== f.pin2) return ($('#err').textContent = 'Los dos PIN no coinciden.');
-    var u = { id: uid(), nombre: f.nombre, rol: 'dueno', pin: f.pin, creado: ahora() };
-    D.usuarios.push(u); guardar(); sessionStorage.setItem('jb-yo', u.id); yo = u;
+    if (!f.nombre) return ($('#err').textContent = 'Escribe el nombre.');
+    var u = { id: uid(), nombre: f.nombre, rol: 'dueno', pin: '', creado: ahora() };
+    D.usuarios.push(u); guardar(); localStorage.setItem('jb-yo', u.id); yo = u;
     ir('#/inicio'); aviso('Cuenta creada. Ya puedes usar la app.');
   };
 }
 function pantallaBloqueo() {
   var elegido = D.usuarios.length === 1 ? D.usuarios[0] : null, pin = '';
+  function entrarSinPin(u) { localStorage.setItem('jb-yo', u.id); yo = u; document.removeEventListener('keydown', teclaFisica); if (!location.hash) history.replaceState(null, '', '#/inicio'); dibujar(); }
+  if (elegido && !elegido.pin) { yo = elegido; localStorage.setItem('jb-yo', elegido.id); if (!location.hash) history.replaceState(null, '', '#/inicio'); dibujar(); return; }
   function pintar() {
     raiz.innerHTML = '<div class="bloqueo"><div class="caja-b">' + FLOR.replace(/30/g, '48') + '<h1>' + esc(D.negocio.nombre) + '</h1><p>' + (elegido ? 'Hola, ' + esc(elegido.nombre) + '. Escribe tu PIN.' : '¿Quién va a usar la app?') + '</p>' +
       '<div class="usuarios">' + D.usuarios.map(function (u) { return '<button type="button" data-u="' + u.id + '" class="' + (elegido && elegido.id === u.id ? 'on' : '') + '"><span class="avatar">' + esc(iniciales(u.nombre)) + '</span>' + esc(u.nombre.split(' ')[0]) + '</button>'; }).join('') + '</div>' +
       (elegido ? '<div class="puntos" aria-label="PIN">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < pin.length ? 'lleno' : '') + '"></i>'; }).join('') + '</div><p class="error" id="err"></p><div class="teclado">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (k) { return k === '' ? '<span></span>' : '<button type="button" data-k="' + k + '" aria-label="' + (k === '⌫' ? 'Borrar' : k) + '">' + k + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
-    $$('[data-u]').forEach(function (b) { b.onclick = function () { elegido = porId('usuarios', b.dataset.u); pin = ''; pintar(); }; });
+    $$('[data-u]').forEach(function (b) { b.onclick = function () { elegido = porId('usuarios', b.dataset.u); pin = ''; if (!elegido.pin) return entrarSinPin(elegido); pintar(); }; });
     $$('[data-k]').forEach(function (b) { b.onclick = function () { tecla(b.dataset.k); }; });
   }
   function tecla(k) {
     if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
     if (pin.length === 4) {
-      if (pin === elegido.pin) { sessionStorage.setItem('jb-yo', elegido.id); yo = elegido; document.removeEventListener('keydown', teclaFisica); if (!location.hash) history.replaceState(null, '', '#/inicio'); dibujar(); return; }
+      if (pin === elegido.pin) { localStorage.setItem('jb-yo', elegido.id); yo = elegido; document.removeEventListener('keydown', teclaFisica); if (!location.hash) history.replaceState(null, '', '#/inicio'); dibujar(); return; }
       pin = ''; pintar(); $('#err').textContent = 'PIN incorrecto. Intenta otra vez.'; return;
     }
     pintar();
@@ -150,7 +151,7 @@ function pantallaBloqueo() {
   document.addEventListener('keydown', teclaFisica);
   pintar();
 }
-function salir() { sessionStorage.removeItem('jb-yo'); yo = null; pantallaBloqueo(); }
+function salir() { localStorage.removeItem('jb-yo'); yo = null; pantallaBloqueo(); }
 
 /* ---------- estructura y rutas ---------- */
 var RUTAS = [
@@ -627,7 +628,7 @@ function vAjustes(c, top) {
     (yo.rol === 'dueno' ? '<div class="card"><h2>Datos del negocio</h2><form id="f-neg" class="filas"><label class="campo">Nombre<input name="nombre" value="' + esc(D.negocio.nombre) + '"></label><label class="campo">WhatsApp del vivero<input name="whatsapp" inputmode="tel" value="' + esc(D.negocio.whatsapp) + '"></label><button class="btn" type="submit">Guardar</button></form><div class="sep"></div><button class="btn peligro" id="borrar-todo">' + ico('basura') + 'Borrar todos los datos</button></div>' : '') +
     '</div><p class="suave" style="text-align:center;font-size:12px;margin-top:20px">El J4rdín Bot4niko · app del vivero · v1</p>';
   $('#salir2').onclick = salir;
-  $('#cambiar-pin').onclick = function () { var d = modal('Cambiar PIN', '<div class="filas"><label class="campo">PIN actual<input name="a" type="password" inputmode="numeric" maxlength="4"></label><label class="campo">PIN nuevo<input name="n" type="password" inputmode="numeric" maxlength="4"></label><p class="error" id="err-pin"></p></div>', '<button type="button" class="btn" data-cerrar>Cancelar</button><button type="submit" class="btn pri">Cambiar</button>'); d.querySelector('form').onsubmit = function (e) { e.preventDefault(); var f = datosForm(e.target); if (f.a !== yo.pin) { $('#err-pin', d).textContent = 'El PIN actual no es ese.'; return; } if (!/^\d{4}$/.test(f.n)) { $('#err-pin', d).textContent = 'El PIN nuevo debe tener 4 números.'; return; } yo.pin = f.n; guardar(); d.close(); aviso('PIN cambiado'); }; };
+  $('#cambiar-pin').onclick = function () { var d = modal('Cambiar PIN', '<div class="filas"><label class="campo">PIN actual<input name="a" type="password" inputmode="numeric" maxlength="4"></label><label class="campo">PIN nuevo<input name="n" type="password" inputmode="numeric" maxlength="4"></label><p class="error" id="err-pin"></p></div>', '<button type="button" class="btn" data-cerrar>Cancelar</button><button type="submit" class="btn pri">Cambiar</button>'); d.querySelector('form').onsubmit = function (e) { e.preventDefault(); var f = datosForm(e.target); if (yo.pin && f.a !== yo.pin) { $('#err-pin', d).textContent = 'El PIN actual no es ese.'; return; } if (!/^\d{4}$/.test(f.n)) { $('#err-pin', d).textContent = 'El PIN nuevo debe tener 4 números.'; return; } yo.pin = f.n; guardar(); d.close(); aviso('PIN cambiado'); }; };
   if ($('#instalar')) $('#instalar').onclick = function () { if (!avisoInstalar) return; avisoInstalar.prompt(); avisoInstalar.userChoice.then(function () { avisoInstalar = null; dibujar(); }); };
   if ($('#nuevo-u')) $('#nuevo-u').onclick = function () {
     var d = modal('Agregar persona', '<div class="filas"><label class="campo">Nombre<input name="nombre" required maxlength="40"></label><label class="campo">Rol<select name="rol"><option value="vendedor">Vendedor: caja, cotizaciones y clientes</option><option value="encargado">Encargado: todo menos equipo y ajustes</option><option value="dueno">Dueño: acceso total</option></select></label><label class="campo">PIN de 4 números<input name="pin" type="password" inputmode="numeric" maxlength="4"></label><p class="error" id="err-u"></p></div>', '<button type="button" class="btn" data-cerrar>Cancelar</button><button type="submit" class="btn pri">Agregar</button>');
@@ -646,7 +647,7 @@ function vAjustes(c, top) {
   if ($('#f-neg')) $('#f-neg').onsubmit = function (e) { e.preventDefault(); var f = datosForm(e.target); D.negocio.nombre = f.nombre || D.negocio.nombre; D.negocio.whatsapp = f.whatsapp; guardar(); aviso('Datos guardados'); };
   if ($('#borrar-todo')) $('#borrar-todo').onclick = function () {
     var d = modal('Borrar todos los datos', '<p>Se borran productos, ventas, clientes, cotizaciones y el equipo de este dispositivo. No se puede deshacer.</p><p>Escribe <b>BORRAR</b> para confirmar.</p><input id="conf-b" autocomplete="off">', '<button type="button" class="btn" data-cerrar>Cancelar</button><button type="button" class="btn rojo" id="go-b">Borrar todo</button>');
-    $('#go-b', d).onclick = function () { if ($('#conf-b', d).value.trim().toUpperCase() !== 'BORRAR') { $('#conf-b', d).focus(); return; } localStorage.removeItem(CLAVE); sessionStorage.clear(); d.close(); cargar(); pantallaBienvenida(); };
+    $('#go-b', d).onclick = function () { if ($('#conf-b', d).value.trim().toUpperCase() !== 'BORRAR') { $('#conf-b', d).focus(); return; } localStorage.removeItem(CLAVE); localStorage.removeItem('jb-yo'); sessionStorage.clear(); d.close(); cargar(); pantallaBienvenida(); };
   };
 }
 function cargarFaltantes() { var base = vacio(); Object.keys(base).forEach(function (k) { if (D[k] == null) D[k] = base[k]; }); }
