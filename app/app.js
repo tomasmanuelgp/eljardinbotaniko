@@ -653,6 +653,7 @@ function vAjustes(c, top) {
 function cargarFaltantes() { var base = vacio(); Object.keys(base).forEach(function (k) { if (D[k] == null) D[k] = base[k]; }); }
 
 /* ---------- inicio ---------- */
+if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', function () { navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(function () {}); }); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 window.__jb = { datos: function () { return D; } };
